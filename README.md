@@ -1,6 +1,18 @@
 # FX Pulse — Multi-Currency Exchange Rate Monitor
 
-A lightweight, cloud-ready multi-currency exchange rate monitoring dashboard built with Python 3 (`http.server`) and vanilla HTML/CSS/JavaScript.
+A lightweight, cloud-native multi-currency exchange rate monitoring dashboard built with Python 3 (`http.server`) and vanilla HTML/CSS/JavaScript, deployed on **AWS ECS Fargate** behind **Amazon CloudFront** and **AWS WAFv2**, provisioned with **HCP Terraform**, and deployed via **GitHub Actions (OIDC)**.
+
+**Live Deployment:** [https://d7yxrnurqrdjp.cloudfront.net/](https://d7yxrnurqrdjp.cloudfront.net/)
+
+## AWS Cloud Architecture
+
+![FX Pulse AWS Architecture](docs/aws-architecture.svg)
+
+### Architecture Highlights
+- **Edge & Security**: **Amazon CloudFront** terminates TLS (`redirect-to-https`), caches static assets (`Managed-CachingOptimized`), and bypasses caching for `/api/*` (`Managed-CachingDisabled`), protected by an **AWS WAFv2** Web ACL (`CLOUDFRONT` scope in `us-east-1`) with per-IP rate limiting (`1000` req / 5 min) and AWS Managed Rule groups (`CommonRuleSet`, `KnownBadInputsRuleSet`, `AmazonIpReputationList`).
+- **Networking & Compute**: Multi-AZ VPC (`10.20.0.0/16`) with an **Application Load Balancer** in public subnets (Security Group restricted to the AWS-managed `com.amazonaws.global.cloudfront.origin-facing` prefix list) forwarding to **AWS Fargate** tasks (`0.25 vCPU / 512 MiB`, port `8080`, `2–6` auto-scaling tasks) in private subnets with outbound egress via **NAT Gateway**.
+- **Registry, Secrets & Observability**: Immutable scanned images in **Amazon ECR**, optional `EXCHANGE_RATE_API_KEY` injection via **AWS Secrets Manager**, and JSON container logs + ALB 5xx/health alarms in **Amazon CloudWatch**.
+- **IaC & CI/CD**: Provisioned via [infra/terraform/](infra/terraform/README.md) in **HCP Terraform** (`fxpulse-prod`) and deployed via [deploy-ecs.yml](.github/workflows/deploy-ecs.yml) using short-lived **AWS IAM OIDC** federation.
 
 ## Features
 - **Live Market Feed**: Fetches live FX rates from `open.er-api.com` (or `v6.exchangerate-api.com` when `EXCHANGE_RATE_API_KEY` is configured) and historical ECB series from `api.frankfurter.dev`, with TTL caching and graceful offline fallback.
@@ -31,7 +43,7 @@ Then open [http://127.0.0.1:8765](http://127.0.0.1:8765) in your browser.
 | `RATE_LIMIT_PER_MIN` | `120` | Max `/api/*` requests per minute per client IP (`0` disables) |
 | `EXCHANGE_RATE_API_KEY` | *(unset)* | Optional ExchangeRate-API key injected from cloud secrets |
 
-## Deploying with Docker / Cloud Run / Render / Fly.io
+## Deploying with Docker & Terraform
 
 Build and run locally with Docker:
 
@@ -40,8 +52,7 @@ docker build -t fxpulse .
 docker run -p 8080:8080 fxpulse
 ```
 
-- **Health Check Path**: `/api/health`
-- **Container Port**: `8080` (`HOST=0.0.0.0`)
+For full AWS ECS Fargate + CloudFront + WAFv2 provisioning via Terraform, see [infra/terraform/README.md](infra/terraform/README.md).
 
 ## Running Tests
 
