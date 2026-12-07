@@ -17,8 +17,10 @@ class CurrencyMonitorServerTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.tmp_dir = tempfile.TemporaryDirectory()
         tmp_path = Path(cls.tmp_dir.name)
+        cls.data_dir_patch = mock.patch.object(server, "DATA_DIR", tmp_path)
         cls.alerts_patch = mock.patch.object(server, "ALERTS_FILE", tmp_path / "alerts.json")
         cls.watchlist_patch = mock.patch.object(server, "WATCHLIST_FILE", tmp_path / "watchlist.json")
+        cls.data_dir_patch.start()
         cls.alerts_patch.start()
         cls.watchlist_patch.start()
 
@@ -31,31 +33,62 @@ class CurrencyMonitorServerTests(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.httpd.shutdown()
         cls.httpd.server_close()
+        cls.data_dir_patch.stop()
         cls.alerts_patch.stop()
         cls.watchlist_patch.stop()
         cls.tmp_dir.cleanup()
 
-    def request(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
+    def setUp(self) -> None:
+        with server._rate_limit_lock:
+            server._rate_limit_buckets.clear()
+
+    def request_raw(
+        self,
+        method: str,
+        path: str,
+        body: dict | None = None,
+        extra_headers: dict[str, str] | None = None,
+    ) -> tuple[int, dict[str, str], str]:
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        headers = {}
+        headers = dict(extra_headers or {})
         payload = None
         if body is not None:
             payload = json.dumps(body).encode("utf-8")
             headers["Content-Type"] = "application/json"
         conn.request(method, path, body=payload, headers=headers)
         resp = conn.getresponse()
+        resp_headers = {k.lower(): v for k, v in resp.getheaders()}
         raw = resp.read().decode("utf-8")
         conn.close()
-        return resp.status, json.loads(raw)
+        return resp.status, resp_headers, raw
+
+    def request(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
+        status, _headers, raw = self.request_raw(method, path, body)
+        return status, json.loads(raw)
 
     def test_health_and_currencies(self) -> None:
-        status, health = self.request("GET", "/api/health")
+        status, headers, raw = self.request_raw("GET", "/api/health")
+        health = json.loads(raw)
         self.assertEqual(status, 200)
         self.assertEqual(health["status"], "ok")
+        self.assertIn("uptime_seconds", health)
+        self.assertTrue(health["data_dir_writable"])
+        self.assertEqual(headers.get("cache-control"), "no-store")
+        self.assertEqual(headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(headers.get("x-frame-options"), "DENY")
+        self.assertIn("default-src 'self'", headers.get("content-security-policy", ""))
 
         status, curr = self.request("GET", "/api/currencies")
         self.assertEqual(status, 200)
         self.assertEqual(len(curr["currencies"]), 24)
+
+    def test_static_security_and_cache_headers(self) -> None:
+        status, headers, body = self.request_raw("GET", "/styles.css")
+        self.assertEqual(status, 200)
+        self.assertIn(":root", body)
+        self.assertEqual(headers.get("cache-control"), "public, max-age=300")
+        self.assertEqual(headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(headers.get("x-frame-options"), "DENY")
 
     def test_rates_and_history_endpoints(self) -> None:
         status, rates_data = self.request("GET", "/api/rates?base=USD")
@@ -103,6 +136,21 @@ class CurrencyMonitorServerTests(unittest.TestCase):
         status, wl = self.request("POST", "/api/watchlist", {"watchlist": ["EUR", "GBP", "INVALID"]})
         self.assertEqual(status, 200)
         self.assertEqual(wl["watchlist"], ["EUR", "GBP"])
+
+    def test_rate_limiting_and_health_exemption(self) -> None:
+        with mock.patch.object(server, "RATE_LIMIT_PER_MIN", 2):
+            ip_hdr = {"X-Forwarded-For": "203.0.113.42"}
+            s1, _, _ = self.request_raw("GET", "/api/currencies", extra_headers=ip_hdr)
+            s2, _, _ = self.request_raw("GET", "/api/currencies", extra_headers=ip_hdr)
+            s3, h3, _ = self.request_raw("GET", "/api/currencies", extra_headers=ip_hdr)
+            self.assertEqual(s1, 200)
+            self.assertEqual(s2, 200)
+            self.assertEqual(s3, 429)
+            self.assertEqual(h3.get("retry-after"), "60")
+
+            # Health checks should never be rate-limited
+            sh, _, _ = self.request_raw("GET", "/api/health", extra_headers=ip_hdr)
+            self.assertEqual(sh, 200)
 
 
 if __name__ == "__main__":

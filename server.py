@@ -7,11 +7,14 @@ import hashlib
 import json
 import math
 import os
+import signal
+import sys
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import deque
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,15 +22,19 @@ from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = Path(os.environ.get("DATA_DIR", str(BASE_DIR / "data")))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 ALERTS_FILE = DATA_DIR / "alerts.json"
 WATCHLIST_FILE = DATA_DIR / "watchlist.json"
 
-CACHE_TTL_RATES = 30  # seconds
-CACHE_TTL_HISTORY = 300  # seconds
-HTTP_TIMEOUT = 6  # seconds
+CACHE_TTL_RATES = int(os.environ.get("FX_CACHE_TTL", "30"))  # seconds
+CACHE_TTL_HISTORY = int(os.environ.get("FX_HISTORY_CACHE_TTL", "300"))  # seconds
+HTTP_TIMEOUT = int(os.environ.get("FX_HTTP_TIMEOUT", "6"))  # seconds
+RATE_LIMIT_PER_MIN = int(os.environ.get("RATE_LIMIT_PER_MIN", "120"))
+EXCHANGE_RATE_API_KEY = os.environ.get("EXCHANGE_RATE_API_KEY", "").strip()
+LOG_FORMAT = os.environ.get("LOG_FORMAT", "text").strip().lower()
+START_TIME = time.monotonic()
 
 CURRENCIES: list[dict[str, Any]] = [
     {"code": "USD", "name": "US Dollar", "symbol": "$", "flag": "🇺🇸", "region": "Americas", "decimals": 4},
@@ -87,8 +94,61 @@ REFERENCE_USD_RATES: dict[str, float] = {
 
 _cache_lock = threading.Lock()
 _state_lock = threading.Lock()
+_rate_limit_lock = threading.Lock()
 _rates_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 _history_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+_rate_limit_buckets: dict[str, deque[float]] = {}
+
+CSP_POLICY = (
+    "default-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "script-src 'self'; "
+    "img-src 'self' data:; "
+    "connect-src 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
+def _log(level: str, message: str, **fields: Any) -> None:
+    if LOG_FORMAT == "json":
+        record = {
+            "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "level": level.upper(),
+            "message": message,
+            **fields,
+        }
+        print(json.dumps(record), flush=True)
+    else:
+        extra = " ".join(f"{k}={v}" for k, v in fields.items())
+        suffix = f" ({extra})" if extra else ""
+        print(f"[{level.upper()}] {message}{suffix}", flush=True)
+
+
+def _is_rate_limited(client_ip: str, limit: int | None = None) -> bool:
+    effective_limit = RATE_LIMIT_PER_MIN if limit is None else limit
+    if effective_limit <= 0:
+        return False
+    now = time.monotonic()
+    cutoff = now - 60.0
+    with _rate_limit_lock:
+        bucket = _rate_limit_buckets.setdefault(client_ip, deque())
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= effective_limit:
+            return True
+        bucket.append(now)
+        return False
+
+
+def _is_data_dir_writable() -> bool:
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        probe = DATA_DIR / ".healthcheck"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
 
 
 def _fetch_json(url: str) -> dict[str, Any]:
@@ -164,20 +224,25 @@ def _fetch_live_rates(base: str) -> tuple[dict[str, float], dict[str, float], di
     upstream = "Simulated Reference"
     rate_date = today.isoformat()
 
-    # 1. Try open.er-api.com for broad 24-currency coverage
+    # 1. Try ExchangeRate-API (commercial key if configured, else free open.er-api.com)
+    er_url = (
+        f"https://v6.exchangerate-api.com/v6/{urllib.parse.quote(EXCHANGE_RATE_API_KEY)}/latest/{urllib.parse.quote(base)}"
+        if EXCHANGE_RATE_API_KEY
+        else f"https://open.er-api.com/v6/latest/{urllib.parse.quote(base)}"
+    )
     try:
-        er_data = _fetch_json(f"https://open.er-api.com/v6/latest/{urllib.parse.quote(base)}")
-        if er_data.get("result") == "success" and isinstance(er_data.get("rates"), dict):
-            raw_rates = er_data["rates"]
+        er_data = _fetch_json(er_url)
+        raw_rates = er_data.get("conversion_rates") if EXCHANGE_RATE_API_KEY else er_data.get("rates")
+        if er_data.get("result") == "success" and isinstance(raw_rates, dict):
             for code in CURRENCY_CODES:
                 if code in raw_rates:
                     rates[code] = float(raw_rates[code])
             source = "live"
-            upstream = "open.er-api.com"
+            upstream = "exchangerate-api.com" if EXCHANGE_RATE_API_KEY else "open.er-api.com"
             if er_data.get("time_last_update_utc"):
                 rate_date = str(er_data["time_last_update_utc"])
-    except (urllib.error.URLError, TimeoutError, ValueError, KeyError):
-        pass
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as exc:
+        _log("warn", "Primary FX upstream unavailable", base=base, error=str(exc))
 
     # 2. Try Frankfurter for live ECB rates + recent 7-10 day history (for accurate 24h % & sparklines)
     try:
@@ -364,18 +429,61 @@ def _write_json_file(path: Path, data: Any) -> None:
 
 class MonitorHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self._explicit_cache_control = False
         super().__init__(*args, directory=str(STATIC_DIR), **kwargs)
 
     def log_message(self, format: str, *args: Any) -> None:
-        # Concise request logging
-        print(f"[{self.log_date_time_string()}] {format % args}")
+        _log("info", "http_request", client=self._client_ip(), request=(format % args))
 
-    def _send_json(self, data: Any, status: int = HTTPStatus.OK) -> None:
+    def _client_ip(self) -> str:
+        forwarded = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        if forwarded:
+            return forwarded
+        return self.client_address[0] if self.client_address else "unknown"
+
+    def send_response(self, code: int, message: str | None = None) -> None:
+        self._explicit_cache_control = False
+        super().send_response(code, message)
+
+    def send_header(self, keyword: str, value: str) -> None:
+        if keyword.lower() == "cache-control":
+            self._explicit_cache_control = True
+        super().send_header(keyword, value)
+
+    def end_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Content-Security-Policy", CSP_POLICY)
+        if not self._explicit_cache_control:
+            self.send_header("Cache-Control", "public, max-age=300")
+        super().end_headers()
+
+    def _check_rate_limit(self, path: str) -> bool:
+        if path.startswith("/api/") and path != "/api/health":
+            if _is_rate_limited(self._client_ip()):
+                self._send_json(
+                    {"error": "Rate limit exceeded. Try again shortly."},
+                    status=HTTPStatus.TOO_MANY_REQUESTS,
+                    extra_headers={"Retry-After": "60"},
+                )
+                return False
+        return True
+
+    def _send_json(
+        self,
+        data: Any,
+        status: int = HTTPStatus.OK,
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
         body = json.dumps(data).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -392,10 +500,15 @@ class MonitorHandler(SimpleHTTPRequestHandler):
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
 
+        if not self._check_rate_limit(path):
+            return
+
         if path == "/api/health":
             self._send_json({
                 "status": "ok",
                 "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+                "uptime_seconds": round(time.monotonic() - START_TIME, 2),
+                "data_dir_writable": _is_data_dir_writable(),
             })
             return
 
@@ -434,6 +547,9 @@ class MonitorHandler(SimpleHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+
+        if not self._check_rate_limit(path):
+            return
 
         if path == "/api/alerts":
             try:
@@ -488,6 +604,8 @@ class MonitorHandler(SimpleHTTPRequestHandler):
     def do_DELETE(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+        if not self._check_rate_limit(path):
+            return
         if path.startswith("/api/alerts/"):
             alert_id = path.split("/api/alerts/", 1)[1].strip()
             alerts = _read_json_file(ALERTS_FILE, [])
@@ -498,16 +616,34 @@ class MonitorHandler(SimpleHTTPRequestHandler):
         self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
 
 
-def run_server(host: str = "127.0.0.1", port: int | None = None) -> None:
+def run_server(host: str | None = None, port: int | None = None) -> None:
+    resolved_host = host or os.environ.get("HOST", "127.0.0.1")
     resolved_port = port or int(os.environ.get("PORT", "8765"))
-    server = ThreadingHTTPServer((host, resolved_port), MonitorHandler)
-    print(f"Currency Monitor running at http://{host}:{resolved_port}")
+    server = ThreadingHTTPServer((resolved_host, resolved_port), MonitorHandler)
+    shutdown_event = threading.Event()
+
+    def _handle_signal(signum: int, _frame: Any) -> None:
+        if not shutdown_event.is_set():
+            shutdown_event.set()
+            _log("info", "Shutdown signal received", signal=signum)
+            threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGINT, _handle_signal)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, _handle_signal)
+
+    _log(
+        "info",
+        "Currency Monitor started",
+        url=f"http://{resolved_host}:{resolved_port}",
+        data_dir=str(DATA_DIR),
+        rate_limit_per_min=RATE_LIMIT_PER_MIN,
+    )
     try:
         server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nShutting down Currency Monitor...")
     finally:
         server.server_close()
+        _log("info", "Currency Monitor stopped")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.git/
+.github/
+data/
+.env
+.venv/
+test_server.py
+README.md
