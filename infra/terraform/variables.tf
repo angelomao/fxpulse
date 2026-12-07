@@ -139,3 +139,9 @@ variable "waf_rate_limit" {
     error_message = "waf_rate_limit must be at least 100 requests per 5-minute window."
   }
 }
+
+variable "ecr_force_delete" {
+  description = "Allow Terraform destroy to delete the ECR repository even when it contains images."
+  type        = bool
+  default     = false
+}
