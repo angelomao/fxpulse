@@ -32,7 +32,12 @@ CACHE_TTL_RATES = int(os.environ.get("FX_CACHE_TTL", "30"))  # seconds
 CACHE_TTL_HISTORY = int(os.environ.get("FX_HISTORY_CACHE_TTL", "300"))  # seconds
 HTTP_TIMEOUT = int(os.environ.get("FX_HTTP_TIMEOUT", "6"))  # seconds
 RATE_LIMIT_PER_MIN = int(os.environ.get("RATE_LIMIT_PER_MIN", "120"))
-EXCHANGE_RATE_API_KEY = os.environ.get("EXCHANGE_RATE_API_KEY", "").strip()
+def _resolve_api_key(raw: str | None) -> str:
+    cleaned = (raw or "").strip()
+    return "" if cleaned.upper() in ("", "UNSET", "NONE", "DISABLED") else cleaned
+
+
+EXCHANGE_RATE_API_KEY = _resolve_api_key(os.environ.get("EXCHANGE_RATE_API_KEY"))
 LOG_FORMAT = os.environ.get("LOG_FORMAT", "text").strip().lower()
 START_TIME = time.monotonic()
 

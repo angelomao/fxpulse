@@ -152,6 +152,12 @@ class CurrencyMonitorServerTests(unittest.TestCase):
             sh, _, _ = self.request_raw("GET", "/api/health", extra_headers=ip_hdr)
             self.assertEqual(sh, 200)
 
+    def test_api_key_sentinel_resolution(self) -> None:
+        self.assertEqual(server._resolve_api_key(""), "")
+        self.assertEqual(server._resolve_api_key("UNSET"), "")
+        self.assertEqual(server._resolve_api_key(" none "), "")
+        self.assertEqual(server._resolve_api_key("abc123"), "abc123")
+
 
 if __name__ == "__main__":
     unittest.main()
