@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FX Pulse — Multi-Currency Exchange Rate Monitor</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Controls -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">FX</div>
+        <div>
+          <h1>FX Pulse</h1>
+          <p class="subtitle">Multi-Currency Exchange Rate Monitor</p>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="control-group">
+          <label for="baseCurrencySelect">Base</label>
+          <select id="baseCurrencySelect" aria-label="Base Currency"></select>
+        </div>
+
+        <div class="control-group">
+          <label for="amountInput">Amount</label>
+          <input
+            id="amountInput"
+            type="number"
+            min="0"
+            step="any"
+            value="1000"
+            aria-label="Conversion Amount"
+          />
+        </div>
+
+        <div class="control-group">
+          <label for="refreshIntervalSelect">Auto-Refresh</label>
+          <select id="refreshIntervalSelect" aria-label="Auto-refresh interval">
+            <option value="15">15s</option>
+            <option value="30" selected>30s</option>
+            <option value="60">60s</option>
+            <option value="0">Manual</option>
+          </select>
+        </div>
+
+        <button id="refreshNowBtn" class="btn btn-primary" type="button">
+          <span class="btn-icon" aria-hidden="true">↻</span>
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Strip -->
+    <div class="status-strip">
+      <div class="status-left">
+        <span id="sourceDot" class="status-dot"></span>
+        <span id="sourceLabel">Connecting...</span>
+        <span class="divider">•</span>
+        <span id="lastUpdatedLabel">Last updated: —</span>
+      </div>
+      <div class="status-right">
+        <span id="countdownLabel">Next refresh in 30s</span>
+      </div>
+    </div>
+
+    <!-- Alert Toast Banner Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard">
+      <!-- Watchlist Section -->
+      <section class="panel watchlist-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Watchlist Monitor</h2>
+            <p class="panel-desc">Click any currency card to inspect its historical trend</p>
+          </div>
+          <span id="watchlistCountBadge" class="pill">0 pinned</span>
+        </div>
+        <div id="watchlistGrid" class="watchlist-grid"></div>
+      </section>
+
+      <!-- Chart + Alerts Row -->
+      <section class="analytics-row">
+        <!-- Historical Trend Chart -->
+        <div class="panel chart-panel">
+          <div class="panel-header chart-header">
+            <div class="pair-controls">
+              <h2 id="chartPairTitle">USD / EUR</h2>
+              <button id="swapPairBtn" class="btn btn-ghost btn-sm" type="button" title="Swap base and target">⇄ Swap</button>
+              <select id="chartTargetSelect" aria-label="Chart Target Currency"></select>
+            </div>
+            <div class="range-pills" role="tablist" aria-label="Chart timeframe">
+              <button class="range-pill" data-range="7D" type="button">7D</button>
+              <button class="range-pill active" data-range="1M" type="button">1M</button>
+              <button class="range-pill" data-range="3M" type="button">3M</button>
+              <button class="range-pill" data-range="1Y" type="button">1Y</button>
+            </div>
+          </div>
+
+          <div class="chart-stats" id="chartStats">
+            <div class="stat-box">
+              <span class="stat-label">Spot Rate</span>
+              <strong id="statCurrent" class="stat-value">—</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Period Change</span>
+              <strong id="statChange" class="stat-value">—</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Period High</span>
+              <strong id="statHigh" class="stat-value">—</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Period Low</span>
+              <strong id="statLow" class="stat-value">—</strong>
+            </div>
+          </div>
+
+          <div class="chart-canvas-wrap" id="chartWrap">
+            <svg id="historyChartSvg" viewBox="0 0 760 280" preserveAspectRatio="none" aria-label="Historical exchange rate chart"></svg>
+            <div id="chartTooltip" class="chart-tooltip hidden"></div>
+          </div>
+          <div class="chart-footer">
+            <span id="chartSourceNote">Loading history...</span>
+            <span id="chartAvgNote">Period Avg: —</span>
+          </div>
+        </div>
+
+        <!-- Target Rate Alerts -->
+        <div class="panel alerts-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Rate Alerts</h2>
+              <p class="panel-desc">Notify when a pair crosses your target</p>
+            </div>
+            <span id="alertsCountBadge" class="pill">0 active</span>
+          </div>
+
+          <form id="alertForm" class="alert-form">
+            <div class="alert-form-row">
+              <select id="alertBaseSelect" aria-label="Alert base currency"></select>
+              <span class="pair-slash">/</span>
+              <select id="alertTargetSelect" aria-label="Alert target currency"></select>
+            </div>
+            <div class="alert-form-row">
+              <select id="alertConditionSelect" aria-label="Alert condition">
+                <option value="above">Goes Above (≥)</option>
+                <option value="below">Drops Below (≤)</option>
+              </select>
+              <input
+                id="alertThresholdInput"
+                type="number"
+                step="any"
+                min="0.000001"
+                placeholder="Target rate"
+                required
+              />
+            </div>
+            <button class="btn btn-primary btn-full" type="submit">+ Add Rate Alert</button>
+          </form>
+
+          <div id="alertsList" class="alerts-list"></div>
+        </div>
+      </section>
+
+      <!-- Market Table & Cross-Rate Matrix -->
+      <section class="panel market-panel">
+        <div class="panel-header market-header">
+          <div class="tab-switch" role="tablist">
+            <button id="tabAllRates" class="tab-btn active" type="button">All Currencies (24)</button>
+            <button id="tabMatrix" class="tab-btn" type="button">Cross-Rate Matrix</button>
+          </div>
+          <div id="marketFilters" class="market-filters">
+            <input
+              id="searchCurrencyInput"
+              type="search"
+              placeholder="Search code or name..."
+              aria-label="Search currencies"
+            />
+            <select id="regionFilterSelect" aria-label="Filter by region">
+              <option value="ALL">All Regions</option>
+              <option value="Americas">Americas</option>
+              <option value="Europe">Europe</option>
+              <option value="Asia-Pacific">Asia-Pacific</option>
+              <option value="Middle East">Middle East</option>
+              <option value="Africa">Africa</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- All Rates Table View -->
+        <div id="allRatesView" class="table-scroll">
+          <table class="rates-table">
+            <thead>
+              <tr>
+                <th>Pin</th>
+                <th>Currency</th>
+                <th>Region</th>
+                <th class="num">Rate (1 <span class="base-code-text">USD</span>)</th>
+                <th class="num">Converted (<span class="amount-text">1,000</span>)</th>
+                <th class="num">24h Change</th>
+                <th class="center">7D Trend</th>
+                <th class="center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="ratesTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Cross-Rate Matrix View -->
+        <div id="matrixView" class="table-scroll hidden">
+          <table id="crossMatrixTable" class="matrix-table"></table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
