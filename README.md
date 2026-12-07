@@ -2,7 +2,7 @@
 
 A lightweight, cloud-native multi-currency exchange rate monitoring dashboard built with Python 3 (`http.server`) and vanilla HTML/CSS/JavaScript, deployed on **AWS ECS Fargate** behind **Amazon CloudFront** and **AWS WAFv2**, provisioned with **HCP Terraform**, and deployed via **GitHub Actions (OIDC)**.
 
-**Live Deployment:** [https://d7yxrnurqrdjp.cloudfront.net/](https://d7yxrnurqrdjp.cloudfront.net/)
+> **Note on Live Demo:** A live hosted demo is intentionally not kept running to avoid ongoing AWS infrastructure charges (see the cost breakdown below). You can run FX Pulse locally in seconds (`py server.py`) or spin up the full AWS stack anytime using the Terraform IaC in [infra/terraform/](infra/terraform/README.md).
 
 ## AWS Cloud Architecture
 
@@ -13,6 +13,33 @@ A lightweight, cloud-native multi-currency exchange rate monitoring dashboard bu
 - **Networking & Compute**: Multi-AZ VPC (`10.20.0.0/16`) with an **Application Load Balancer** in public subnets (Security Group restricted to the AWS-managed `com.amazonaws.global.cloudfront.origin-facing` prefix list) forwarding to **AWS Fargate** tasks (`0.25 vCPU / 512 MiB`, port `8080`, `2–6` auto-scaling tasks) in private subnets with outbound egress via **NAT Gateway**.
 - **Registry, Secrets & Observability**: Immutable scanned images in **Amazon ECR**, optional `EXCHANGE_RATE_API_KEY` injection via **AWS Secrets Manager**, and JSON container logs + ALB 5xx/health alarms in **Amazon CloudWatch**.
 - **IaC & CI/CD**: Provisioned via [infra/terraform/](infra/terraform/README.md) in **HCP Terraform** (`fxpulse-prod`) and deployed via [deploy-ecs.yml](.github/workflows/deploy-ecs.yml) using short-lived **AWS IAM OIDC** federation.
+
+### Estimated AWS Running Cost (`us-east-1`)
+
+Estimates below assume `us-east-1` on-demand pricing, 730 hours/month (168 hrs/week, 8,760 hrs/year), and low-to-moderate demo traffic within CloudFront's Always Free tier (`1 TB` egress & `10M` requests/month).
+
+#### Production Configuration (`use_private_subnets = true`, `min_capacity = 2`, CloudFront + WAFv2)
+
+| Component | Weekly | Monthly | Yearly | Notes |
+| --- | --- | --- | --- | --- |
+| **NAT Gateway + 1 Elastic IP** | ~$8.40 | ~$36.50 | ~$438 | `$0.045/hr` NAT + `$0.005/hr` public IPv4 + minimal egress |
+| **Application Load Balancer** | ~$5.93 | ~$25.70 | ~$308 | `$0.0225/hr` + 2 AZ public IPv4s (`$7.30/mo`) + low LCU |
+| **ECS Fargate (`2` × `0.25 vCPU` / `512 MiB`)** | ~$4.15 | ~$18.02 | ~$216 | `$0.04048/vCPU-hr` + `$0.004445/GB-hr` |
+| **AWS WAFv2 (`1` Web ACL + `4` rules)** | ~$2.10 | ~$9.10 | ~$109 | `$5/mo` ACL + `4 × $1/mo` rules (AWS managed rules are free) |
+| **Amazon CloudFront** | $0.00 | $0.00 | $0 | Covered by AWS Always Free tier for demo traffic |
+| **Secrets Manager, CloudWatch & ECR** | ~$0.81 | ~$3.50 | ~$42 | `$0.40` secret + `$0.20` alarms + Container Insights / logs / ECR |
+| **Total (Production)** | **~$21.40 / wk** | **~$92.80 / mo** | **~$1,114 / yr** | Range: **~$85–$95 / mo** depending on LCU & metrics |
+
+#### Cost Optimization Comparison
+
+| Mode | Weekly | Monthly | Yearly | Trade-off |
+| --- | --- | --- | --- | --- |
+| **Production (`use_private_subnets=true`, `min_capacity=2`)** | ~$21.40 | ~$92.80 | ~$1,114 | Multi-AZ HA + private Fargate tasks |
+| **Low-Cost (`use_private_subnets=false`, `min_capacity=1`)** | ~$11.50 | ~$50.00 | ~$600 | Removes NAT Gateway (`-$36.50/mo`) & 1 task (`-$9/mo`)* |
+| **Low-Cost + `FARGATE_SPOT`** | ~$10.00 | ~$43.65 | ~$524 | ~70% discount on Fargate compute; may see rare Spot interruptions |
+| **Destroyed (`terraform destroy`)** | ~$0.00 | ~$0.00 | ~$0 | Best way to pause completely; re-apply anytime via Terraform |
+
+> \* **Note on scaling ECS to `0` tasks**: Setting `desired_count = 0` only saves Fargate compute (~$18/mo) while leaving the NAT Gateway and ALB running (~$62/mo) and causing CloudFront to return **HTTP 503** (ECS Fargate does not auto-wake from 0 on incoming requests). To pause costs completely, destroy the workspace in HCP Terraform; to reduce costs while staying online, set `use_private_subnets = false` and `min_capacity = 1`.
 
 ## Features
 - **Live Market Feed**: Fetches live FX rates from `open.er-api.com` (or `v6.exchangerate-api.com` when `EXCHANGE_RATE_API_KEY` is configured) and historical ECB series from `api.frankfurter.dev`, with TTL caching and graceful offline fallback.
