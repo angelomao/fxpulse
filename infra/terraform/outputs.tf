@@ -17,6 +17,11 @@ output "cloudfront_distribution_id" {
   value       = var.enable_cloudfront ? aws_cloudfront_distribution.app[0].id : ""
 }
 
+output "waf_web_acl_arn" {
+  description = "ARN of the CloudFront WAFv2 Web ACL when enabled."
+  value       = var.enable_cloudfront && var.enable_waf ? aws_wafv2_web_acl.cloudfront[0].arn : ""
+}
+
 output "alb_dns_name" {
   description = "DNS name of the Application Load Balancer."
   value       = aws_lb.main.dns_name

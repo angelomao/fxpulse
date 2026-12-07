@@ -122,3 +122,20 @@ variable "cloudfront_price_class" {
   type        = string
   default     = "PriceClass_100"
 }
+
+variable "enable_waf" {
+  description = "Attach an AWS WAFv2 Web ACL to the CloudFront distribution."
+  type        = bool
+  default     = true
+}
+
+variable "waf_rate_limit" {
+  description = "Max requests per 5-minute window per client IP enforced by AWS WAFv2."
+  type        = number
+  default     = 1000
+
+  validation {
+    condition     = var.waf_rate_limit >= 100
+    error_message = "waf_rate_limit must be at least 100 requests per 5-minute window."
+  }
+}

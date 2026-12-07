@@ -20,3 +20,17 @@ provider "aws" {
     }
   }
 }
+
+# CloudFront WAFv2 Web ACLs (scope = "CLOUDFRONT") must be provisioned in us-east-1.
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  default_tags {
+    tags = {
+      Project     = var.project_name
+      Environment = var.environment
+      ManagedBy   = "terraform"
+    }
+  }
+}

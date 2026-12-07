@@ -19,6 +19,7 @@ resource "aws_cloudfront_distribution" "app" {
   is_ipv6_enabled = true
   comment         = "${local.name_prefix} HTTPS endpoint"
   price_class     = var.cloudfront_price_class
+  web_acl_id      = var.enable_waf ? aws_wafv2_web_acl.cloudfront[0].arn : null
 
   origin {
     domain_name = aws_lb.main.dns_name
