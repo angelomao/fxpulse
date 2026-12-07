@@ -2,6 +2,29 @@
   "use strict";
 
   const MATRIX_CODES = ["USD", "EUR", "GBP", "JPY", "CNY", "CHF", "AUD", "CAD", "SGD", "HKD"];
+  const STORAGE_KEYS = {
+    watchlist: "fxpulse.watchlist.v1",
+    alerts: "fxpulse.alerts.v1",
+  };
+
+  function loadStoredJson(key, fallback) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveStoredJson(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Ignore storage quota / private-mode errors
+    }
+  }
 
   const state = {
     currencies: [],
@@ -535,16 +558,9 @@
     } else {
       state.watchlist = [...state.watchlist, code];
     }
+    saveStoredJson(STORAGE_KEYS.watchlist, state.watchlist);
     renderWatchlist();
     renderAllRatesTable();
-    try {
-      await apiJson("/api/watchlist", {
-        method: "POST",
-        body: JSON.stringify({ watchlist: state.watchlist }),
-      });
-    } catch (err) {
-      console.error("Failed to persist watchlist:", err);
-    }
   }
 
   function startRefreshTimer() {
@@ -749,34 +765,28 @@
         return;
       }
 
-      try {
-        const data = await apiJson("/api/alerts", {
-          method: "POST",
-          body: JSON.stringify({ base, target, condition, threshold }),
-        });
-        state.alerts = data.alerts || [];
-        els.alertThresholdInput.value = "";
-        renderAlerts();
-      } catch (err) {
-        console.error("Failed to create alert:", err);
-        showToast("Could not create alert.");
-      }
+      const newAlert = {
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+        base,
+        target,
+        condition,
+        threshold,
+        created_at: new Date().toISOString(),
+      };
+      state.alerts = [...state.alerts, newAlert];
+      saveStoredJson(STORAGE_KEYS.alerts, state.alerts);
+      els.alertThresholdInput.value = "";
+      renderAlerts();
     });
 
     els.alertsList.addEventListener("click", async (e) => {
       const delBtn = e.target.closest("[data-delete-alert]");
       if (!delBtn) return;
       const id = delBtn.dataset.deleteAlert;
-      try {
-        const data = await apiJson(`/api/alerts/${encodeURIComponent(id)}`, {
-          method: "DELETE",
-        });
-        state.alerts = data.alerts || [];
-        state.triggeredAlertIds.delete(id);
-        renderAlerts();
-      } catch (err) {
-        console.error("Failed to delete alert:", err);
-      }
+      state.alerts = state.alerts.filter((a) => a.id !== id);
+      saveStoredJson(STORAGE_KEYS.alerts, state.alerts);
+      state.triggeredAlertIds.delete(id);
+      renderAlerts();
     });
 
     setupChartHover();
@@ -784,17 +794,15 @@
 
   async function init() {
     try {
-      const [currData, watchData, alertsData] = await Promise.all([
-        apiJson("/api/currencies"),
-        apiJson("/api/watchlist"),
-        apiJson("/api/alerts"),
-      ]);
+      const currData = await apiJson("/api/currencies");
       state.currencies = currData.currencies || [];
       state.currencyMap = new Map(state.currencies.map((c) => [c.code, c]));
-      if (Array.isArray(watchData.watchlist) && watchData.watchlist.length > 0) {
-        state.watchlist = watchData.watchlist;
+
+      const storedWatchlist = loadStoredJson(STORAGE_KEYS.watchlist, null);
+      if (Array.isArray(storedWatchlist) && storedWatchlist.length > 0) {
+        state.watchlist = storedWatchlist.filter((c) => state.currencyMap.has(c));
       }
-      state.alerts = alertsData.alerts || [];
+      state.alerts = loadStoredJson(STORAGE_KEYS.alerts, []);
 
       populateCurrencySelects();
       bindEvents();
