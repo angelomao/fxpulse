@@ -1,0 +1,301 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" font-family="Segoe UI, Inter, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#475569" />
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#7C3AED" />
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#D97706" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#15803D" />
+    </marker>
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07" />
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="760" fill="#FFFFFF" />
+
+  <!-- Header -->
+  <text x="36" y="38" font-size="22" font-weight="700" fill="#0F172A">FX Pulse — AWS ECS Fargate Cloud Architecture</text>
+  <text x="36" y="60" font-size="13" fill="#475569">Region: us-east-1  •  Edge: CloudFront + WAFv2  •  Compute: ECS Fargate (Private Subnets)  •  IaC: HCP Terraform  •  CI/CD: GitHub Actions OIDC</text>
+
+  <!-- ================= LEFT COLUMN: USERS, WAF, CLOUDFRONT ================= -->
+  <!-- Users / Browser Card -->
+  <rect x="36" y="218" width="114" height="106" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" filter="url(#card-shadow)" />
+  <g transform="translate(69, 232)">
+    <rect width="48" height="48" rx="8" fill="#334155" />
+    <circle cx="24" cy="17" r="7" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+    <path d="M12 37 C12 29, 36 29, 36 37" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+  </g>
+  <text x="93" y="298" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0F172A">Users</text>
+  <text x="93" y="314" font-size="11" text-anchor="middle" fill="#64748B">Web Browser</text>
+
+  <!-- AWS WAFv2 Card -->
+  <rect x="184" y="84" width="146" height="114" rx="10" fill="#FFF5F5" stroke="#DD344C" stroke-width="1.5" filter="url(#card-shadow)" />
+  <g transform="translate(233, 94)">
+    <rect width="48" height="48" rx="8" fill="#DD344C" />
+    <!-- AWS WAFv2 Shield + Brick Wall Icon -->
+    <path d="M24 9 L37 14 V24 C37 32, 31 37, 24 40 C17 37, 11 32, 11 24 V14 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+    <line x1="15" y1="21" x2="33" y2="21" stroke="#FFFFFF" stroke-width="1.8" />
+    <line x1="15" y1="27" x2="33" y2="27" stroke="#FFFFFF" stroke-width="1.8" />
+    <line x1="24" y1="15" x2="24" y2="21" stroke="#FFFFFF" stroke-width="1.8" />
+    <line x1="20" y1="21" x2="20" y2="27" stroke="#FFFFFF" stroke-width="1.8" />
+    <line x1="28" y1="21" x2="28" y2="27" stroke="#FFFFFF" stroke-width="1.8" />
+  </g>
+  <text x="257" y="158" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0F172A">AWS WAFv2</text>
+  <text x="257" y="174" font-size="10" text-anchor="middle" fill="#991B1B">Rate Limit (1000/5m)</text>
+  <text x="257" y="188" font-size="10" text-anchor="middle" fill="#991B1B">AWS Managed Rules</text>
+
+  <!-- Amazon CloudFront Card -->
+  <rect x="184" y="224" width="146" height="114" rx="10" fill="#FAF5FF" stroke="#8C4FFF" stroke-width="1.5" filter="url(#card-shadow)" />
+  <g transform="translate(233, 234)">
+    <rect width="48" height="48" rx="8" fill="#8C4FFF" />
+    <!-- AWS CloudFront Globe + Edge Nodes Icon -->
+    <circle cx="24" cy="24" r="11" fill="none" stroke="#FFFFFF" stroke-width="2" />
+    <ellipse cx="24" cy="24" rx="5.5" ry="11" fill="none" stroke="#FFFFFF" stroke-width="1.6" />
+    <line x1="13" y1="24" x2="35" y2="24" stroke="#FFFFFF" stroke-width="1.6" />
+    <circle cx="11" cy="13" r="2.6" fill="#FFFFFF" />
+    <circle cx="37" cy="13" r="2.6" fill="#FFFFFF" />
+    <circle cx="11" cy="35" r="2.6" fill="#FFFFFF" />
+    <circle cx="37" cy="35" r="2.6" fill="#FFFFFF" />
+  </g>
+  <text x="257" y="298" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0F172A">Amazon CloudFront</text>
+  <text x="257" y="313" font-size="10.5" text-anchor="middle" fill="#5B21B6">HTTPS + Redirect-to-HTTPS</text>
+  <text x="257" y="328" font-size="9.5" text-anchor="middle" fill="#64748B">d7yxrnurqrdjp.cloudfront.net</text>
+
+  <!-- DevOps & IaC Box (Bottom-Left) -->
+  <rect x="36" y="458" width="294" height="254" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4" />
+  <text x="50" y="480" font-size="12" font-weight="700" fill="#334155">CI/CD &amp; Infrastructure as Code</text>
+
+  <!-- GitHub Actions -->
+  <rect x="50" y="496" width="126" height="106" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#card-shadow)" />
+  <g transform="translate(89, 506)">
+    <rect width="48" height="48" rx="8" fill="#1E293B" />
+    <!-- Workflow play/branch glyph -->
+    <circle cx="16" cy="16" r="4" fill="none" stroke="#38BDF8" stroke-width="2" />
+    <circle cx="32" cy="16" r="4" fill="none" stroke="#38BDF8" stroke-width="2" />
+    <circle cx="24" cy="34" r="4" fill="none" stroke="#22C55E" stroke-width="2" />
+    <path d="M16 20 V24 C16 27, 24 27, 24 30 M32 20 V24 C32 27, 24 27, 24 30" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+  </g>
+  <text x="113" y="570" font-size="12" font-weight="700" text-anchor="middle" fill="#0F172A">GitHub Actions</text>
+  <text x="113" y="585" font-size="10" text-anchor="middle" fill="#64748B">ci.yml + deploy-ecs.yml</text>
+  <text x="113" y="597" font-size="9.5" text-anchor="middle" fill="#64748B">angelomao/fxpulse</text>
+
+  <!-- HCP Terraform -->
+  <rect x="190" y="496" width="126" height="106" rx="8" fill="#FFFFFF" stroke="#7B42BC" stroke-width="1.3" filter="url(#card-shadow)" />
+  <g transform="translate(229, 506)">
+    <rect width="48" height="48" rx="8" fill="#7B42BC" />
+    <!-- Terraform isometric blocks -->
+    <polygon points="12,11 21,16 21,26 12,21" fill="#FFFFFF" />
+    <polygon points="23,17 32,22 32,32 23,27" fill="#FFFFFF" />
+    <polygon points="23,29 32,34 32,42 23,37" fill="#E9D5FF" />
+    <polygon points="34,11 43,6 43,16 34,21" fill="#E9D5FF" />
+  </g>
+  <text x="253" y="570" font-size="12" font-weight="700" text-anchor="middle" fill="#0F172A">HCP Terraform</text>
+  <text x="253" y="585" font-size="10" text-anchor="middle" fill="#5B21B6">Angelo-TF-Cloud</text>
+  <text x="253" y="597" font-size="9.5" text-anchor="middle" fill="#64748B">fxpulse-prod (Remote)</text>
+
+  <!-- AWS IAM OIDC -->
+  <rect x="50" y="616" width="266" height="82" rx="8" fill="#FFF5F5" stroke="#DD344C" stroke-width="1.3" filter="url(#card-shadow)" />
+  <g transform="translate(64, 633)">
+    <rect width="48" height="48" rx="8" fill="#DD344C" />
+    <!-- IAM Key + Identity Badge -->
+    <circle cx="19" cy="21" r="6" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+    <path d="M25 21 H37 V26 M32 21 V25" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+    <rect x="12" y="32" width="24" height="5" rx="2" fill="#FFFFFF" opacity="0.85" />
+  </g>
+  <text x="126" y="646" font-size="12" font-weight="700" fill="#0F172A">AWS IAM OIDC Federation</text>
+  <text x="126" y="663" font-size="10.5" fill="#64748B">fxpulse-github-deploy-role (GitHub)</text>
+  <text x="126" y="679" font-size="10.5" fill="#64748B">fxpulse-hcp-terraform-role (HCP TF)</text>
+
+  <!-- ================= CENTER: AWS CLOUD & VPC ================= -->
+  <rect x="364" y="84" width="706" height="632" rx="12" fill="#FAFAFA" stroke="#232F3E" stroke-width="2" />
+  <!-- AWS Cloud Header Badge -->
+  <rect x="364" y="84" width="215" height="30" rx="6" fill="#232F3E" />
+  <text x="471" y="104" font-size="12.5" font-weight="700" text-anchor="middle" fill="#FFFFFF">AWS Cloud  (us-east-1)</text>
+
+  <!-- VPC Container -->
+  <rect x="382" y="128" width="510" height="444" rx="10" fill="#FFFFFF" stroke="#248814" stroke-width="1.8" />
+  <rect x="382" y="128" width="278" height="26" rx="5" fill="#248814" />
+  <text x="521" y="146" font-size="11.5" font-weight="700" text-anchor="middle" fill="#FFFFFF">VPC (10.20.0.0/16) • 2 Availability Zones</text>
+
+  <!-- Public Subnets -->
+  <rect x="398" y="166" width="222" height="390" rx="8" fill="#F0FDF4" stroke="#248814" stroke-width="1.4" stroke-dasharray="5 4" />
+  <text x="509" y="186" font-size="11.5" font-weight="700" text-anchor="middle" fill="#166534">Public Subnets (2 AZs)</text>
+
+  <!-- ALB Card -->
+  <rect x="414" y="202" width="190" height="148" rx="9" fill="#FFFFFF" stroke="#8C4FFF" stroke-width="1.5" filter="url(#card-shadow)" />
+  <g transform="translate(485, 214)">
+    <rect width="48" height="48" rx="8" fill="#8C4FFF" />
+    <!-- AWS ALB Icon -->
+    <circle cx="14" cy="24" r="4" fill="#FFFFFF" />
+    <circle cx="34" cy="14" r="3.5" fill="#FFFFFF" />
+    <circle cx="34" cy="24" r="3.5" fill="#FFFFFF" />
+    <circle cx="34" cy="34" r="3.5" fill="#FFFFFF" />
+    <path d="M18 24 H25 L30.5 14 M25 24 H30.5 M25 24 L30.5 34" fill="none" stroke="#FFFFFF" stroke-width="2" />
+  </g>
+  <text x="509" y="280" font-size="12" font-weight="700" text-anchor="middle" fill="#0F172A">Application Load Balancer</text>
+  <text x="509" y="296" font-size="10.5" text-anchor="middle" fill="#5B21B6">HTTP :80  •  Target Group (IP)</text>
+  <text x="509" y="311" font-size="10" text-anchor="middle" fill="#64748B">SG: CloudFront Prefix List Only</text>
+  <text x="509" y="326" font-size="10" text-anchor="middle" fill="#64748B">Health Check: GET /api/health</text>
+
+  <!-- NAT Gateway + IGW Card -->
+  <rect x="414" y="384" width="190" height="148" rx="9" fill="#FFFFFF" stroke="#8C4FFF" stroke-width="1.5" filter="url(#card-shadow)" />
+  <g transform="translate(485, 396)">
+    <rect width="48" height="48" rx="8" fill="#8C4FFF" />
+    <!-- AWS NAT Gateway Icon -->
+    <circle cx="24" cy="24" r="12" fill="none" stroke="#FFFFFF" stroke-width="2" />
+    <path d="M16 24 H32 M27 19 L32 24 L27 29" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+  <text x="509" y="462" font-size="12" font-weight="700" text-anchor="middle" fill="#0F172A">NAT Gateway &amp; IGW</text>
+  <text x="509" y="478" font-size="10.5" text-anchor="middle" fill="#5B21B6">Elastic IP Outbound Egress</text>
+  <text x="509" y="494" font-size="10" text-anchor="middle" fill="#64748B">Routes Private Subnet Traffic</text>
+  <text x="509" y="509" font-size="10" text-anchor="middle" fill="#64748B">to Upstream FX Feeds &amp; ECR</text>
+
+  <!-- Private Subnets -->
+  <rect x="642" y="166" width="234" height="390" rx="8" fill="#EFF6FF" stroke="#147EBA" stroke-width="1.4" stroke-dasharray="5 4" />
+  <text x="759" y="186" font-size="11.5" font-weight="700" text-anchor="middle" fill="#1E40AF">Private Subnets (2 AZs)</text>
+
+  <!-- ECS Fargate Service Card -->
+  <rect x="658" y="202" width="202" height="222" rx="9" fill="#FFFFFF" stroke="#ED7100" stroke-width="1.6" filter="url(#card-shadow)" />
+  <g transform="translate(705, 214)">
+    <!-- ECS Icon -->
+    <rect width="48" height="48" rx="8" fill="#ED7100" />
+    <rect x="11" y="11" width="11" height="11" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="2" />
+    <rect x="26" y="11" width="11" height="11" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="2" />
+    <rect x="11" y="26" width="11" height="11" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="2" />
+    <rect x="26" y="26" width="11" height="11" rx="1.5" fill="#FFFFFF" />
+  </g>
+  <g transform="translate(765, 214)">
+    <!-- Fargate Serverless Compute Icon -->
+    <rect width="48" height="48" rx="8" fill="#F97316" />
+    <polygon points="24,10 37,17 37,31 24,38 11,31 11,17" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+    <path d="M11 17 L24 24 L37 17 M24 24 V38" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+  </g>
+  <text x="759" y="282" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0F172A">Amazon ECS on Fargate</text>
+  <text x="759" y="299" font-size="10.5" font-weight="600" text-anchor="middle" fill="#C2410C">fxpulse-prod-cluster / service</text>
+  <text x="759" y="317" font-size="10.5" text-anchor="middle" fill="#334155">Python 3.13 Container (:8080)</text>
+  <text x="759" y="333" font-size="10.5" text-anchor="middle" fill="#334155">0.25 vCPU / 512 MiB per task</text>
+  <text x="759" y="351" font-size="10" text-anchor="middle" fill="#64748B">Auto Scaling: 2–6 tasks (70% CPU)</text>
+  <text x="759" y="367" font-size="10" text-anchor="middle" fill="#64748B">Deployment Circuit Breaker</text>
+  <text x="759" y="383" font-size="10" text-anchor="middle" fill="#64748B">SG: Port 8080 from ALB SG only</text>
+  <text x="759" y="399" font-size="10" text-anchor="middle" fill="#64748B">Stateless (UI state in localStorage)</text>
+
+  <!-- Security & App Features Card inside Private Subnets -->
+  <rect x="658" y="440" width="202" height="92" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3" />
+  <text x="759" y="460" font-size="11" font-weight="700" text-anchor="middle" fill="#1E3A8A">Container Hardening</text>
+  <text x="759" y="478" font-size="10" text-anchor="middle" fill="#475569">Non-root appuser  •  CSP &amp; HSTS-ready</text>
+  <text x="759" y="494" font-size="10" text-anchor="middle" fill="#475569">Per-IP API Rate Limit (120 req/min)</text>
+  <text x="759" y="510" font-size="10" text-anchor="middle" fill="#475569">30s / 300s In-Memory TTL Caches</text>
+
+  <!-- ================= RIGHT COLUMN INSIDE AWS CLOUD: MANAGED SERVICES ================= -->
+  <!-- Amazon ECR -->
+  <rect x="910" y="136" width="144" height="122" rx="9" fill="#FFFFFF" stroke="#ED7100" stroke-width="1.5" filter="url(#card-shadow)" />
+  <g transform="translate(958, 146)">
+    <rect width="48" height="48" rx="8" fill="#ED7100" />
+    <!-- ECR Container Registry Icon -->
+    <polygon points="24,10 36,16 24,22 12,16" fill="none" stroke="#FFFFFF" stroke-width="2" />
+    <path d="M12 16 V32 L24 38 L36 32 V16 M24 22 V38" fill="none" stroke="#FFFFFF" stroke-width="2" />
+  </g>
+  <text x="982" y="212" font-size="12" font-weight="700" text-anchor="middle" fill="#0F172A">Amazon ECR</text>
+  <text x="982" y="228" font-size="10" text-anchor="middle" fill="#C2410C">fxpulse-prod</text>
+  <text x="982" y="243" font-size="9.5" text-anchor="middle" fill="#64748B">Immutable Tags + Scan</text>
+
+  <!-- AWS Secrets Manager -->
+  <rect x="910" y="286" width="144" height="122" rx="9" fill="#FFFFFF" stroke="#DD344C" stroke-width="1.5" filter="url(#card-shadow)" />
+  <g transform="translate(958, 296)">
+    <rect width="48" height="48" rx="8" fill="#DD344C" />
+    <!-- Secrets Manager Padlock Icon -->
+    <rect x="14" y="22" width="20" height="15" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+    <path d="M18 22 V17 C18 13, 30 13, 30 17 V22" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+    <circle cx="24" cy="29.5" r="2" fill="#FFFFFF" />
+  </g>
+  <text x="982" y="362" font-size="12" font-weight="700" text-anchor="middle" fill="#0F172A">Secrets Manager</text>
+  <text x="982" y="378" font-size="9.5" text-anchor="middle" fill="#991B1B">EXCHANGE_RATE_</text>
+  <text x="982" y="392" font-size="9.5" text-anchor="middle" fill="#991B1B">API_KEY (Optional)</text>
+
+  <!-- Amazon CloudWatch -->
+  <rect x="910" y="436" width="144" height="122" rx="9" fill="#FFFFFF" stroke="#E7157B" stroke-width="1.5" filter="url(#card-shadow)" />
+  <g transform="translate(958, 446)">
+    <rect width="48" height="48" rx="8" fill="#E7157B" />
+    <!-- CloudWatch Logs & Metrics Icon -->
+    <rect x="12" y="26" width="5" height="10" fill="#FFFFFF" />
+    <rect x="20" y="20" width="5" height="16" fill="#FFFFFF" />
+    <rect x="28" y="14" width="5" height="22" fill="#FFFFFF" />
+    <circle cx="33" cy="18" r="6" fill="#E7157B" stroke="#FFFFFF" stroke-width="2" />
+  </g>
+  <text x="982" y="512" font-size="12" font-weight="700" text-anchor="middle" fill="#0F172A">CloudWatch</text>
+  <text x="982" y="528" font-size="9.5" text-anchor="middle" fill="#9D174D">/ecs/fxpulse-prod Logs</text>
+  <text x="982" y="543" font-size="9.5" text-anchor="middle" fill="#64748B">5xx &amp; Unhealthy Alarms</text>
+
+  <!-- Bottom Notes Strip inside AWS Cloud -->
+  <rect x="382" y="596" width="672" height="108" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3" />
+  <text x="398" y="616" font-size="11.5" font-weight="700" fill="#0F172A">Architecture Highlights</text>
+  <text x="398" y="636" font-size="10.5" fill="#334155">1. Edge Security: CloudFront enforces HTTPS and forwards static assets (CachingOptimized) &amp; /api/* (CachingDisabled) behind AWS WAFv2.</text>
+  <text x="398" y="655" font-size="10.5" fill="#334155">2. Network Isolation: ALB Security Group accepts ingress only from CloudFront IPs; ECS tasks run in private subnets with port 8080 from ALB SG only.</text>
+  <text x="398" y="674" font-size="10.5" fill="#334155">3. Zero-Secret Deployments: Both GitHub Actions and HCP Terraform authenticate to AWS via short-lived OIDC tokens (no static AWS access keys).</text>
+  <text x="398" y="693" font-size="10.5" fill="#334155">4. Graceful Fallback: Container serves live FX feeds via NAT Gateway and falls back seamlessly to cached/reference rates if an upstream stalls.</text>
+
+  <!-- ================= FAR RIGHT: EXTERNAL FX UPSTREAMS ================= -->
+  <rect x="1096" y="384" width="154" height="148" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5" stroke-dasharray="5 4" filter="url(#card-shadow)" />
+  <g transform="translate(1149, 396)">
+    <rect width="48" height="48" rx="8" fill="#0EA5E9" />
+    <circle cx="24" cy="24" r="12" fill="none" stroke="#FFFFFF" stroke-width="2" />
+    <path d="M12 24 H36 M24 12 C28 16, 28 32, 24 36 M24 12 C20 16, 20 32, 24 36" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+  </g>
+  <text x="1173" y="464" font-size="12" font-weight="700" text-anchor="middle" fill="#0F172A">External FX APIs</text>
+  <text x="1173" y="482" font-size="10.5" text-anchor="middle" fill="#0369A1">open.er-api.com</text>
+  <text x="1173" y="498" font-size="10.5" text-anchor="middle" fill="#0369A1">api.frankfurter.dev</text>
+  <text x="1173" y="515" font-size="9.5" text-anchor="middle" fill="#64748B">HTTPS Egress</text>
+
+  <!-- ================= ARROWS & LABELS ================= -->
+  <!-- Users -> CloudFront -->
+  <line x1="150" y1="276" x2="181" y2="276" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrow-purple)" />
+  <text x="165" y="268" font-size="9.5" font-weight="600" text-anchor="middle" fill="#5B21B6">HTTPS</text>
+
+  <!-- WAFv2 <-> CloudFront -->
+  <line x1="257" y1="198" x2="257" y2="221" stroke="#DD344C" stroke-width="2" />
+  <rect x="219" y="201" width="76" height="15" rx="4" fill="#FEE2E2" />
+  <text x="257" y="212" font-size="9" font-weight="700" text-anchor="middle" fill="#991B1B">Inspects Edge</text>
+
+  <!-- CloudFront -> ALB -->
+  <line x1="330" y1="278" x2="410" y2="278" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrow-purple)" />
+  <rect x="339" y="259" width="60" height="15" rx="3" fill="#FFFFFF" />
+  <text x="369" y="270" font-size="9.5" font-weight="600" text-anchor="middle" fill="#5B21B6">HTTP :80</text>
+
+  <!-- ALB -> ECS Fargate -->
+  <line x1="604" y1="278" x2="654" y2="278" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+  <text x="629" y="269" font-size="9.5" font-weight="600" text-anchor="middle" fill="#334155">:8080</text>
+
+  <!-- ECS Fargate -> NAT Gateway -->
+  <path d="M 658 370 L 631 370 L 631 458 L 608 458" fill="none" stroke="#15803D" stroke-width="2" marker-end="url(#arrow-green)" />
+  <rect x="611" y="405" width="40" height="15" rx="3" fill="#FFFFFF" />
+  <text x="631" y="416" font-size="9" font-weight="600" text-anchor="middle" fill="#166534">Egress</text>
+
+  <!-- NAT Gateway -> External FX APIs -->
+  <path d="M 509 532 L 509 578 L 1078 578 L 1078 458 L 1093 458" fill="none" stroke="#15803D" stroke-width="2" marker-end="url(#arrow-green)" />
+  <rect x="786" y="570" width="136" height="16" rx="3" fill="#FAFAFA" />
+  <text x="854" y="582" font-size="9.5" font-weight="600" text-anchor="middle" fill="#166534">HTTPS via NAT Gateway</text>
+
+  <!-- ECR -> ECS Fargate -->
+  <path d="M 910 218 L 884 218 L 884 242 L 864 242" fill="none" stroke="#D97706" stroke-width="2" marker-end="url(#arrow-orange)" />
+  <text x="885" y="210" font-size="9" font-weight="600" text-anchor="middle" fill="#B45309">Pull</text>
+
+  <!-- Secrets Manager -> ECS Fargate -->
+  <line x1="910" y1="346" x2="864" y2="346" stroke="#DD344C" stroke-width="1.8" marker-end="url(#arrow)" />
+  <text x="887" y="338" font-size="9" font-weight="600" text-anchor="middle" fill="#991B1B">Secret</text>
+
+  <!-- ECS Fargate -> CloudWatch -->
+  <path d="M 860 398 L 884 398 L 884 494 L 907 494" fill="none" stroke="#E7157B" stroke-width="1.8" marker-end="url(#arrow)" />
+  <rect x="868" y="438" width="32" height="15" rx="3" fill="#FAFAFA" />
+  <text x="884" y="449" font-size="9" font-weight="600" text-anchor="middle" fill="#9D174D">Logs</text>
+
+  <!-- CI/CD & HCP Terraform -> AWS Cloud -->
+  <path d="M 330 580 L 361 580" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+  <text x="345" y="572" font-size="9" font-weight="600" text-anchor="middle" fill="#334155">OIDC</text>
+</svg>
