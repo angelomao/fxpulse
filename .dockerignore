@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 .git/
 .github/
+infra/
 data/
 .env
 .venv/
