@@ -110,3 +110,15 @@ variable "alarm_sns_topic_arn" {
   type        = string
   default     = ""
 }
+
+variable "enable_cloudfront" {
+  description = "Put an Amazon CloudFront HTTPS distribution in front of the ALB."
+  type        = bool
+  default     = true
+}
+
+variable "cloudfront_price_class" {
+  description = "CloudFront price class (PriceClass_100, PriceClass_200, or PriceClass_All)."
+  type        = string
+  default     = "PriceClass_100"
+}

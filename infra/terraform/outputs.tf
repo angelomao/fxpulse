@@ -1,6 +1,20 @@
 output "app_url" {
-  description = "Public URL for the FX Pulse Application Load Balancer."
-  value       = "${var.acm_certificate_arn != "" ? "https" : "http"}://${aws_lb.main.dns_name}"
+  description = "Public HTTPS URL for FX Pulse (CloudFront when enabled, otherwise ALB)."
+  value = (
+    var.enable_cloudfront
+    ? "https://${aws_cloudfront_distribution.app[0].domain_name}"
+    : "${var.acm_certificate_arn != "" ? "https" : "http"}://${aws_lb.main.dns_name}"
+  )
+}
+
+output "cloudfront_domain_name" {
+  description = "CloudFront HTTPS domain name when enable_cloudfront is true."
+  value       = var.enable_cloudfront ? aws_cloudfront_distribution.app[0].domain_name : ""
+}
+
+output "cloudfront_distribution_id" {
+  description = "CloudFront distribution ID when enable_cloudfront is true."
+  value       = var.enable_cloudfront ? aws_cloudfront_distribution.app[0].id : ""
 }
 
 output "alb_dns_name" {

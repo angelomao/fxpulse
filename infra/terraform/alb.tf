@@ -1,24 +1,31 @@
+data "aws_ec2_managed_prefix_list" "cloudfront" {
+  count = var.enable_cloudfront ? 1 : 0
+  name  = "com.amazonaws.global.cloudfront.origin-facing"
+}
+
 resource "aws_security_group" "alb" {
   name        = "${local.name_prefix}-alb-sg"
   description = "Allow inbound HTTP/HTTPS traffic to the Application Load Balancer."
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "HTTP"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = var.enable_cloudfront ? "HTTP from CloudFront origin-facing IPs only" : "HTTP"
+    from_port       = 80
+    to_port         = 80
+    protocol        = "tcp"
+    cidr_blocks     = var.enable_cloudfront ? null : ["0.0.0.0/0"]
+    prefix_list_ids = var.enable_cloudfront ? [data.aws_ec2_managed_prefix_list.cloudfront[0].id] : null
   }
 
   dynamic "ingress" {
     for_each = var.acm_certificate_arn != "" ? [1] : []
     content {
-      description = "HTTPS"
-      from_port   = 443
-      to_port     = 443
-      protocol    = "tcp"
-      cidr_blocks = ["0.0.0.0/0"]
+      description     = var.enable_cloudfront ? "HTTPS from CloudFront origin-facing IPs only" : "HTTPS"
+      from_port       = 443
+      to_port         = 443
+      protocol        = "tcp"
+      cidr_blocks     = var.enable_cloudfront ? null : ["0.0.0.0/0"]
+      prefix_list_ids = var.enable_cloudfront ? [data.aws_ec2_managed_prefix_list.cloudfront[0].id] : null
     }
   }
 
